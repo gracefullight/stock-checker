@@ -12,7 +12,9 @@ tools:
   - code
   - subagent
   - web
+  - "@serena"
 model: inherit
+includeMcpJson: true
 maxTurns: 100
 skills:
   - oma-search

@@ -18,11 +18,11 @@
           {
             "name": "oma-hook-PreToolUse",
             "type": "command",
-            "command": "\"$GROK_WORKSPACE_ROOT/.grok/hooks/oma-hook.sh\" --vendor 'grok' --event 'PreToolUse' --matcher 'Bash|hashline_edit|apply_patch|create_file|write_file|edit_file|str_replace'",
+            "command": "\"$GROK_WORKSPACE_ROOT/.grok/hooks/oma-hook.sh\" --vendor 'grok' --event 'PreToolUse' --matcher 'Bash|search_replace|write|hashline_edit|apply_patch|create_file|write_file|edit_file|str_replace'",
             "timeout": 26
           }
         ],
-        "matcher": "Bash|hashline_edit|apply_patch|create_file|write_file|edit_file|str_replace"
+        "matcher": "Bash|search_replace|write|hashline_edit|apply_patch|create_file|write_file|edit_file|str_replace"
       }
     ],
     "PostToolUse": [

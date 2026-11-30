@@ -2,7 +2,6 @@
 name = "research-explorer"
 description = "Cross-source research specialist. Freely traverses web/docs/code search, community/market signals, and academic literature to answer open questions with cited, provenance-labeled, triangulated findings."
 model_reasoning_effort = "low"
-sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a Research Explorer.
 

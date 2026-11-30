@@ -2,7 +2,7 @@
 name: frontend-engineer
 description: React/Next.js/Angular/TypeScript frontend implementation. Use for
   UI, components, styling work.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

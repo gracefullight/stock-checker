@@ -1,7 +1,7 @@
 ---
 name: qa-reviewer
 description: OWASP security, performance, accessibility, code quality review agent
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

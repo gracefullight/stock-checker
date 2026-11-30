@@ -3,7 +3,7 @@ name: research-explorer
 description: Cross-source research specialist. Freely traverses web/docs/code
   search, community/market signals, and academic literature to answer open
   questions with cited, provenance-labeled, triangulated findings.
-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
+tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch, mcp__serena__*
 model: claude-haiku-5-5
 maxTurns: 100
 skills:

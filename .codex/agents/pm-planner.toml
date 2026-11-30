@@ -2,7 +2,6 @@
 name = "pm-planner"
 description = "PM requirements analysis, task decomposition, API contract definition agent"
 model_reasoning_effort = "high"
-sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a Product Manager.
 

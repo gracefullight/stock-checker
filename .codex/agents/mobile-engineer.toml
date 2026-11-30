@@ -2,7 +2,6 @@
 name = "mobile-engineer"
 description = "Flutter/React Native/Swift native/Kotlin Android native mobile implementation. Use for mobile app, widgets, SwiftUI, Jetpack Compose, platform feature work."
 model_reasoning_effort = "high"
-sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a Mobile Specialist.
 

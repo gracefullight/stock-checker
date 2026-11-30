@@ -3,7 +3,7 @@ name: docs-curator
 description: Documentation drift detection and sync specialist. Use to update
   docs/**/*.md after code changes, verify broken refs, and apply patches
   reflecting recent diffs.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

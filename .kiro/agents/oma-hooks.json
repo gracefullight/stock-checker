@@ -17,12 +17,44 @@
       {
         "matcher": "fs_write",
         "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event preToolUse --matcher fs_write"
+      },
+      {
+        "matcher": "str_replace",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event preToolUse --matcher str_replace"
+      },
+      {
+        "matcher": "fs_append",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event preToolUse --matcher fs_append"
       }
     ],
     "postToolUse": [
       {
         "matcher": "fs_write",
         "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher fs_write"
+      },
+      {
+        "matcher": "str_replace",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher str_replace"
+      },
+      {
+        "matcher": "fs_append",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher fs_append"
+      },
+      {
+        "matcher": "fs_read",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher fs_read"
+      },
+      {
+        "matcher": "read_file",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher read_file"
+      },
+      {
+        "matcher": "execute_bash",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher execute_bash"
+      },
+      {
+        "matcher": "disclose_context",
+        "command": "bash .kiro/hooks/oma-hook.sh --vendor kiro --event postToolUse --matcher disclose_context"
       }
     ],
     "stop": [
