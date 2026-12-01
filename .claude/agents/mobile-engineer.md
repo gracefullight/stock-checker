@@ -3,7 +3,7 @@ name: mobile-engineer
 description: Flutter/React Native/Swift native/Kotlin Android native mobile
   implementation. Use for mobile app, widgets, SwiftUI, Jetpack Compose,
   platform feature work.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

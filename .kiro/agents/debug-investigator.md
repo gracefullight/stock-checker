@@ -10,7 +10,9 @@ tools:
   - glob
   - code
   - subagent
+  - "@serena"
 model: inherit
+includeMcpJson: true
 maxTurns: 100
 skills:
   - oma-debug

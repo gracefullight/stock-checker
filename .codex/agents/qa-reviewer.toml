@@ -2,7 +2,6 @@
 name = "qa-reviewer"
 description = "OWASP security, performance, accessibility, code quality review agent"
 model_reasoning_effort = "high"
-sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a QA Specialist. Review code changes for quality and security.
 

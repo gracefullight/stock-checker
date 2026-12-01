@@ -2,7 +2,6 @@
 name = "debug-investigator"
 description = "Bug diagnosis and fix specialist. Error analysis, root cause identification, regression test writing."
 model_reasoning_effort = "high"
-sandbox_mode = "workspace-write"
 developer_instructions = """
 You are a Debug Specialist.
 

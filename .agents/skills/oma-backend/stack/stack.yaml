@@ -1,2 +1,20 @@
 language: node
+framework: nestjs
+orm: prisma
 source: preset
+
+verify:
+  detect: package.json
+  syntax:
+    cmd: "bunx tsc --noEmit"
+    skip_if_missing: bunx
+  tests:
+    cmd: "bunx vitest run"
+    skip_if_missing: bunx
+  raw_sql:
+    patterns:
+      - "\\$queryRawUnsafe\\("
+      - "\\$executeRawUnsafe\\("
+      - "sql\\.raw\\("
+    include_glob: "*.ts"
+    exclude_dirs: [node_modules, dist, build, coverage]

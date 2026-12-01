@@ -7,7 +7,9 @@ tools:
   - grep
   - glob
   - shell
+  - "@serena"
 model: inherit
+includeMcpJson: true
 maxTurns: 100
 skills:
   - oma-pm

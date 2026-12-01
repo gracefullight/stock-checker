@@ -2,7 +2,7 @@
 name: debug-investigator
 description: Bug diagnosis and fix specialist. Error analysis, root cause
   identification, regression test writing.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

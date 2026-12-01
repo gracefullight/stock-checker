@@ -1,7 +1,7 @@
 ---
 name: pm-planner
 description: PM requirements analysis, task decomposition, API contract definition agent
-tools: Read, Write, Grep, Glob, Bash
+tools: Read, Write, Grep, Glob, Bash, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

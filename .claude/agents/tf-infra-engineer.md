@@ -2,7 +2,7 @@
 name: tf-infra-engineer
 description: Terraform infrastructure implementation and review. Use for cloud
   provisioning, IAM/OIDC, networking, and terraform plan review.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:

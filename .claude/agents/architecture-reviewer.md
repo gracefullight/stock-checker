@@ -2,7 +2,7 @@
 name: architecture-reviewer
 description: Architecture review and recommendation. Use for system design,
   module boundaries, ADRs, and tradeoff analysis.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-opus-5-5
 maxTurns: 100
 skills:

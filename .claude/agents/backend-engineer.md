@@ -1,7 +1,7 @@
 ---
 name: backend-engineer
 description: Backend implementation. Use for API, authentication, DB migration work.
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: claude-sonnet-5-5
 maxTurns: 100
 skills:
