@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/gracefullight/stock-checker/compare/v0.12.1...v0.12.2) (2026-12-04)
+
+
+### Maintenance
+
+* **oma:** update to 25.1.6 ([82c0709](https://github.com/gracefullight/stock-checker/commit/82c070973843c2e41bd8a6211d8b3a470835e2d7))
+
 ## [0.12.1](https://github.com/gracefullight/stock-checker/compare/v0.12.0...v0.12.1) (2026-12-01)
 
 
