@@ -1,6 +1,6 @@
 {
   "name": "@stock-checker/automation",
-  "version": "0.12.3",
+  "version": "0.12.4",
   "private": true,
   "type": "module",
   "imports": {

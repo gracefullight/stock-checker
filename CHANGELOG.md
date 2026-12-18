@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.4](https://github.com/gracefullight/stock-checker/compare/v0.12.3...v0.12.4) (2026-12-18)
+
+
+### Build System
+
+* follow newest node 26 patch automatically ([#68](https://github.com/gracefullight/stock-checker/issues/68)) ([de291dc](https://github.com/gracefullight/stock-checker/commit/de291dc3841404bb97313bd9fc521ff7ecfd278a))
+
 ## [0.12.3](https://github.com/gracefullight/stock-checker/compare/v0.12.2...v0.12.3) (2026-12-18)
 
 
