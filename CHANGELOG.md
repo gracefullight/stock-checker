@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.3](https://github.com/gracefullight/stock-checker/compare/v0.12.2...v0.12.3) (2026-12-18)
+
+
+### Maintenance
+
+* **deps:** require node 26.15.1 for CVE fix ([#66](https://github.com/gracefullight/stock-checker/issues/66)) ([92a3738](https://github.com/gracefullight/stock-checker/commit/92a37385aeea15e251338356fcd135155c22a13d))
+
 ## [0.12.2](https://github.com/gracefullight/stock-checker/compare/v0.12.1...v0.12.2) (2026-12-04)
 
 
