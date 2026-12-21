@@ -122,6 +122,7 @@ function fakeTimers() {
     },
     next() {
       const timer = active.values().next().value;
+      // biome-ignore lint/suspicious/noMisplacedAssertion: fixture timer helper, called from a test, that fails when no SDK timer is pending
       assert.ok(timer, 'Expected a pending SDK timer');
       active.delete(timer);
       timer.callback();
@@ -155,6 +156,7 @@ async function evaluateInstalledModule<Namespace>(
   }
   await module.link((specifier) => {
     const names = imports.get(specifier);
+    // biome-ignore lint/suspicious/noMisplacedAssertion: fixture module linker, run by a test, that fails on an unexpected SDK import
     assert.ok(names, `Unexpected SDK import: ${specifier}`);
     const exports = supplied[specifier] ?? {};
     return new SyntheticModule(
@@ -334,8 +336,10 @@ function refresh(child = 'companion_reg_refresh'): FixtureNode {
 
 function qrFields(qr: string) {
   const prefix = 'https://wa.me/settings/linked_devices#';
+  // biome-ignore lint/suspicious/noMisplacedAssertion: fixture helper, called from a test, that checks the QR link shape before the test reads its fields
   assert.ok(qr.startsWith(prefix));
   const fields = qr.slice(prefix.length).split(',');
+  // biome-ignore lint/suspicious/noMisplacedAssertion: fixture helper, called from a test, that checks the QR link shape before the test reads its fields
   assert.equal(fields.length, 5);
   return fields;
 }

@@ -312,15 +312,22 @@ describe('screen_stocks MCP tool', () => {
           expect(payload?.summary).not.toMatch(
             /반환|알림|해석 주의|결과 범위|승률|Fixture missing data/
           );
-          if (!noMatches) {
-            expect(payload?.summary).toContain('AAPL BUY · 종가일 2026-10-02 · 참고 100.00');
+          const expectedFragments = [
+            ...(noMatches ? [] : ['AAPL BUY · 종가일 2026-10-02 · 참고 100.00']),
+            ...(unavailable ? ['데이터 확인 불가 1종목: BAD.'] : []),
+          ];
+          for (const fragment of expectedFragments) {
+            expect(payload?.summary).toContain(fragment);
           }
-          if (unavailable) {
-            expect(payload?.summary).toContain('데이터 확인 불가 1종목: BAD.');
-          }
-          if (status === 'unavailable') {
-            expect(payload?.title).not.toContain('BUY 0개');
-            expect(payload?.summary).not.toContain('BUY 조건 충족 0개');
+          const absentWhenUnavailable =
+            status === 'unavailable'
+              ? [
+                  [payload?.title, 'BUY 0개'],
+                  [payload?.summary, 'BUY 조건 충족 0개'],
+                ]
+              : [];
+          for (const [text, fragment] of absentWhenUnavailable) {
+            expect(text).not.toContain(fragment);
           }
           expect(payload?.summary.length).toBeLessThanOrEqual(700);
         },

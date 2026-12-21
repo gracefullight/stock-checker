@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@gracefullight/biome-plugin": "^0.2.3",
+    "@gracefullight/biome-plugin": "^0.2.11",
     "@types/luxon": "^3.7.6",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

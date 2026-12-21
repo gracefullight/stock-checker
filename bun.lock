@@ -6,7 +6,7 @@
       "name": "stock-checker",
       "devDependencies": {
         "@biomejs/biome": "^2.6.9",
-        "@gracefullight/biome-plugin": "^0.2.3",
+        "@gracefullight/biome-plugin": "^0.2.11",
         "@types/luxon": "^3.7.6",
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
@@ -300,7 +300,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@gracefullight/biome-plugin": ["@gracefullight/biome-plugin@0.2.3", "", {}, "sha512-5PM4l1aiC/MHLcTohKSatszPOvVWHIbtObKSfzoWMahnMeBrMjqEEhn8cmue7BCHDmDjDWqqrXSWx/c5Iezr+g=="],
+    "@gracefullight/biome-plugin": ["@gracefullight/biome-plugin@0.2.11", "", {}, "sha512-nel8qTC1UsTdzwucMZ18k9sjN9JVQ6PIdxO/P+PQpgodkxCvf5r3Fc3I5BawFyh7GsvCzdzh7FgplIWRUMir6w=="],
 
     "@hapi/boom": ["@hapi/boom@9.1.4", "", { "dependencies": { "@hapi/hoek": "9.x.x" } }, "sha512-Ls1oH8jaN1vNsqcaHVYJrKmgMcKsC1wcp8bujvXrHaAqD2iDYq3HoOwsxwo09Cuda5R5nC0o0IxlrlTuvPuzSw=="],
 

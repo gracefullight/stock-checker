@@ -192,7 +192,7 @@ describe('Sydney morning schedule', () => {
     expect(parseDailyReportArguments(['--status'])).toEqual('status');
     expect(parseDailyReportArguments(['--dry-run'])).toEqual('dry-run');
     for (const arguments_ of [['--force'], ['--status', '--dry-run'], ['--dry-run', '--dry-run']]) {
-      expect(() => parseDailyReportArguments(arguments_)).toThrow();
+      expect(() => parseDailyReportArguments(arguments_)).toThrow('Use --status or --dry-run');
     }
   });
 
@@ -440,8 +440,8 @@ describe('daily screening dispatch', () => {
       reason: 'no-new-session',
       coveredBy: '2026-10-10',
     });
-    expect(createJob.mock.calls.length).toBe(2);
-    expect((dependencies.send as ReturnType<typeof vi.fn>).mock.calls.length).toBe(sends);
+    expect(createJob).toHaveBeenCalledTimes(2);
+    expect(dependencies.send as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(sends);
     expect(
       JSON.parse(
         await readFile(path.join(dependencies.rootDirectory, '2026-10-11.state.json'), 'utf8')
@@ -964,10 +964,13 @@ describe('daily screening dispatch', () => {
       'notification.json'
     );
     let attempt: { result: unknown } = { result: null };
-    for (let poll = 0; poll < 200 && attempt.result === null; poll++) {
-      attempt = JSON.parse(await readFile(notificationFile, 'utf8'));
-      if (attempt.result === null) await new Promise((resolve) => setTimeout(resolve, 5));
-    }
+    await vi.waitFor(
+      async () => {
+        attempt = JSON.parse(await readFile(notificationFile, 'utf8'));
+        if (attempt.result === null) throw new Error('Notification attempt is still pending');
+      },
+      { timeout: 2000, interval: 5 }
+    );
     expect(attempt).toMatchObject({ result: { status: 'accepted' } });
   });
 

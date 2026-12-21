@@ -267,7 +267,9 @@ describe('fixed native strategy measurement chronology', () => {
     expect(parseStrategyCandles(rows)[0].dollarVolume).toBe(101_000_000);
     expect(() => parseStrategyCandles([rows[1], rows[0]])).toThrow('unique increasing');
     expect(() => parseStrategyCandles([rows[0], rows[0]])).toThrow('unique increasing');
-    expect(() => parseStrategyCandles([{ ...rows[0], open: 0 }])).toThrow();
+    expect(() => parseStrategyCandles([{ ...rows[0], open: 0 }])).toThrow(
+      'Invalid daily price or volume'
+    );
     const date = parseStrategyCandles(rows)[0].date;
     const original = date.toISOString();
     date.setTime(date.getTime() + 86_400_000);
@@ -349,14 +351,14 @@ describe('frozen raw snapshot validation', () => {
         '--tickers=oii,aapl',
       ])
     ).toMatchObject({ datasetDirectory: '/tmp/frozen', workers: 2, tickers: ['OII', 'AAPL'] });
-    for (const arguments_ of [
-      [],
-      ['--dataset=relative'],
-      ['--dataset=/tmp/x', '--workers=0'],
-      ['--dataset=/tmp/x', '--workers=7'],
-      ['--dataset=/tmp/x', '--dataset=/tmp/y'],
-    ])
-      expect(() => parseStrategyValidationArguments(arguments_)).toThrow();
+    for (const [arguments_, message] of [
+      [[], '--dataset requires an absolute cached dataset directory'],
+      [['--dataset=relative'], '--dataset requires an absolute cached dataset directory'],
+      [['--dataset=/tmp/x', '--workers=0'], '--workers must be 1–6'],
+      [['--dataset=/tmp/x', '--workers=7'], '--workers must be 1–6'],
+      [['--dataset=/tmp/x', '--dataset=/tmp/y'], 'Use unique --dataset='],
+    ] as const)
+      expect(() => parseStrategyValidationArguments([...arguments_])).toThrow(message);
   });
 
   it('clamps engine inputs to the requested session range while preserving the original raw snapshot', async () => {

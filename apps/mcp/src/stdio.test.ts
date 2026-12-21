@@ -25,7 +25,8 @@ const configuredServer = configuration.mcpServers.stock_checker;
 const configuredCommand = Bun.which(configuredServer.command);
 
 describe('MCP stdio', () => {
-  (configuredCommand ? test : test.skip)(
+  // biome-ignore-start lint/suspicious/noMisplacedAssertion: Biome does not recognise test.skipIf(...)(...) as a test call; these assertions run inside the test
+  test.skipIf(!configuredCommand)(
     'initializes and discovers tools through the configured mise task without analysis or sending',
     async () => {
       const client = new Client({ name: 'configured-mise-stdio-test', version: '1.0.0' });
@@ -61,6 +62,7 @@ describe('MCP stdio', () => {
     },
     SPAWN_TEST_TIMEOUT_MS
   );
+  // biome-ignore-end lint/suspicious/noMisplacedAssertion: Biome does not recognise test.skipIf(...)(...) as a test call; these assertions run inside the test
 
   test(
     'SDK client discovers and calls the tool while console logs stay on stderr',
@@ -73,8 +75,13 @@ describe('MCP stdio', () => {
         stderr: 'pipe',
       });
       let stderr = '';
+      let yahooFailureLogged: () => void = () => {};
+      const yahooFailureOnStderr = new Promise<void>((resolve) => {
+        yahooFailureLogged = resolve;
+      });
       transport.stderr?.on('data', (data) => {
         stderr += String(data);
+        if (stderr.includes('Failed to fetch historical prices from Yahoo')) yahooFailureLogged();
       });
       try {
         await client.connect(transport);
@@ -153,13 +160,7 @@ describe('MCP stdio', () => {
         expect(
           await client.callTool({ name: 'analyze_stock', arguments: { ticker: 'FAIL' } })
         ).toMatchObject({ isError: true });
-        for (
-          let retry = 0;
-          retry < 100 && !stderr.includes('Failed to fetch historical prices from Yahoo');
-          retry++
-        ) {
-          await new Promise((resolve) => setTimeout(resolve, 10));
-        }
+        await yahooFailureOnStderr;
       } finally {
         await client.close();
       }
@@ -201,6 +202,7 @@ describe('MCP stdio', () => {
           ) {
             pending.get(message.id)?.(message);
           }
+          // biome-ignore lint/plugin/exception-handling: lines that are not JSON-RPC are collected and the test asserts below that there are none
         } catch {
           invalidLines.push(line);
         }

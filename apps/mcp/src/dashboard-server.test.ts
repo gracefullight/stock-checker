@@ -41,6 +41,7 @@ async function withDashboard(
   try {
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
     await check(client);
+    // biome-ignore lint/suspicious/noMisplacedAssertion: shared helper awaited by every test; it asserts the browser was never launched
     expect(opener).not.toHaveBeenCalled();
   } finally {
     await client.close();

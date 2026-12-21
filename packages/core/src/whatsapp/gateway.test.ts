@@ -95,12 +95,12 @@ describe('local WhatsApp gateway', () => {
   it('reports expired phone pairing and directs an explicit manual service restart for a fresh QR', async () => {
     state = 'pairing-expired';
     qr = 'stale-private-pairing-fixture';
-    expect(JSON.parse((await call('/status')).body.toString())).toMatchObject({
+    expect(JSON.parse((await call('/status')).body.toString('utf8'))).toMatchObject({
       state: 'pairing-expired',
       sendable: false,
       needsUserAction: true,
     });
-    const html = (await call('/')).body.toString();
+    const html = (await call('/')).body.toString('utf8');
     expect(html).toContain('휴대폰 연결 대기 시간이 만료됐습니다');
     expect(html).toContain('mise run whatsapp:service:restart');
     expect(html).toContain('새 QR');
@@ -114,7 +114,7 @@ describe('local WhatsApp gateway', () => {
   it('keeps disconnected guidance about the network and manual restart without promising a new QR', async () => {
     state = 'disconnected';
     qr = 'stale-private-pairing-fixture';
-    const html = (await call('/')).body.toString();
+    const html = (await call('/')).body.toString('utf8');
     expect(html).toContain('네트워크');
     expect(html).toContain('mise run whatsapp:service:restart');
     expect(html).not.toContain('QR 코드가 준비되면 자동으로 표시됩니다');
@@ -125,7 +125,7 @@ describe('local WhatsApp gateway', () => {
 
   it('guides an unlinked service to explicit pairing and stops it before a foreground gateway', async () => {
     state = 'unlinked';
-    const html = (await call('/')).body.toString();
+    const html = (await call('/')).body.toString('utf8');
     expect(html).toContain('mise run whatsapp:service:install -- --link');
     expect(html).toContain('mise run whatsapp:service:stop');
     expect(html).toContain('mise run whatsapp:link');
@@ -137,7 +137,7 @@ describe('local WhatsApp gateway', () => {
     async (currentState) => {
       state = currentState;
       qr = 'stale-private-pairing-fixture';
-      const html = (await call('/')).body.toString();
+      const html = (await call('/')).body.toString('utf8');
       expect(html).not.toContain('QR 코드가 준비되면 자동으로 표시됩니다');
       expect(html).not.toContain('src="/qr"');
       expect(html).not.toContain(qr);
@@ -148,7 +148,7 @@ describe('local WhatsApp gateway', () => {
 
   it('keeps the waiting placeholder only while a linking session has no QR yet', async () => {
     state = 'linking';
-    const html = (await call('/')).body.toString();
+    const html = (await call('/')).body.toString('utf8');
     expect(html).toContain('QR 코드가 준비되면 자동으로 표시됩니다');
     expect(html).not.toContain('src="/qr"');
     expect((await call('/qr')).status).toBe(503);
@@ -157,7 +157,7 @@ describe('local WhatsApp gateway', () => {
 
   it('guides logged-out sessions to a new private directory shared with notification callers', async () => {
     state = 'logged-out';
-    const html = (await call('/')).body.toString();
+    const html = (await call('/')).body.toString('utf8');
     expect(html).toContain('새 비공개 WHATSAPP_AUTH_DIR');
     expect(html).toContain('API와 MCP에도 같은 새 경로');
     expect(sendText).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe('local WhatsApp gateway', () => {
     state = 'linking';
     const response = await call('/status');
     expect(response.status).toBe(200);
-    expect(JSON.parse(response.body.toString())).toEqual({
+    expect(JSON.parse(response.body.toString('utf8'))).toEqual({
       state: 'linking',
       stateSince: expect.any(String),
       sendable: false,
@@ -179,8 +179,8 @@ describe('local WhatsApp gateway', () => {
       lastSend: null,
       recipientsPinned: false,
     });
-    expect(response.body.toString()).not.toContain(qr);
-    expect(response.body.toString()).not.toContain(TOKEN);
+    expect(response.body.toString('utf8')).not.toContain(qr);
+    expect(response.body.toString('utf8')).not.toContain(TOKEN);
     expect(sendText).not.toHaveBeenCalled();
   });
 
@@ -199,7 +199,7 @@ describe('local WhatsApp gateway', () => {
     gateway.observeState('disconnected');
     clock.now = new Date('2026-10-13T22:05:00.000Z');
     gateway.observeState('disconnected');
-    expect(JSON.parse((await call('/status')).body.toString())).toMatchObject({
+    expect(JSON.parse((await call('/status')).body.toString('utf8'))).toMatchObject({
       state: 'disconnected',
       stateSince: '2026-10-13T22:00:00.000Z',
       guidance: expect.stringContaining('재연결'),
@@ -207,7 +207,7 @@ describe('local WhatsApp gateway', () => {
     await call('/notifications', 'POST', AUTHORIZATION, JSON.stringify(PAYLOAD));
     state = 'connected';
     gateway.observeState('connected');
-    const status = JSON.parse((await call('/status')).body.toString());
+    const status = JSON.parse((await call('/status')).body.toString('utf8'));
     expect(status).toMatchObject({
       state: 'connected',
       stateSince: '2026-10-13T22:05:00.000Z',
@@ -238,12 +238,12 @@ describe('local WhatsApp gateway', () => {
       JSON.stringify({ ...PAYLOAD, to: '+15555550999' })
     );
     expect(other.status).toBe(403);
-    expect(JSON.parse(other.body.toString())).toEqual({ error: 'recipient-not-allowed' });
+    expect(JSON.parse(other.body.toString('utf8'))).toEqual({ error: 'recipient-not-allowed' });
     expect(sendText).not.toHaveBeenCalled();
     const allowed = await call('/notifications', 'POST', AUTHORIZATION, JSON.stringify(PAYLOAD));
     expect(allowed.status).toBe(200);
     expect(sendText).toHaveBeenCalledTimes(1);
-    const status = JSON.parse((await call('/status')).body.toString());
+    const status = JSON.parse((await call('/status')).body.toString('utf8'));
     expect(status).toMatchObject({ recipientsPinned: true, sends: { count: 1 } });
     expect(JSON.stringify(status)).not.toContain('5550999');
     expect(() =>
@@ -274,15 +274,15 @@ describe('local WhatsApp gateway', () => {
     expect((await send()).status).toBe(502);
     const capped = await send();
     expect(capped.status).toBe(429);
-    expect(JSON.parse(capped.body.toString())).toEqual({ error: 'daily-send-cap', cap: 2 });
+    expect(JSON.parse(capped.body.toString('utf8'))).toEqual({ error: 'daily-send-cap', cap: 2 });
     expect(sendText).toHaveBeenCalledTimes(2);
-    expect(JSON.parse((await call('/status')).body.toString())).toMatchObject({
+    expect(JSON.parse((await call('/status')).body.toString('utf8'))).toMatchObject({
       sends: { count: 2, cap: 2 },
       lastSend: { status: 'rejected', reason: 'daily-send-cap', httpStatus: 429 },
     });
     clock.now = new Date('2026-10-15T22:00:00.000Z');
     expect((await send()).status).toBe(200);
-    expect(JSON.parse((await call('/status')).body.toString())).toMatchObject({
+    expect(JSON.parse((await call('/status')).body.toString('utf8'))).toMatchObject({
       sends: { count: 1, cap: 2 },
       lastSend: { status: 'accepted', httpStatus: 200 },
     });
@@ -295,7 +295,7 @@ describe('local WhatsApp gateway', () => {
     state = 'linking';
     qr = 'private-pairing-fixture';
     const response = await call('/');
-    const html = response.body.toString();
+    const html = response.body.toString('utf8');
     expect(response.status).toBe(200);
     expect(html).toContain('연결된 기기');
     expect(html).toContain('http-equiv="refresh"');
@@ -319,7 +319,7 @@ describe('local WhatsApp gateway', () => {
     expect(response.status).toBe(200);
     expect(response.headers['content-type']).toBe('image/png');
     expect(response.body.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    expect(response.body.toString()).not.toContain(qr);
+    expect(response.body.toString('utf8')).not.toContain(qr);
     expect(response.headers['cache-control']).toContain('no-store');
     expect(sendText).not.toHaveBeenCalled();
     state = 'connected';
@@ -341,9 +341,9 @@ describe('local WhatsApp gateway', () => {
     encoding.resolve(Buffer.from('retired-image-fixture'));
     const result = await response;
     expect(result.status).toBe(503);
-    expect(JSON.parse(result.body.toString())).toEqual({ error: 'qr-unavailable' });
-    expect(result.body.toString()).not.toContain('retired-image-fixture');
-    expect(result.body.toString()).not.toContain(qr);
+    expect(JSON.parse(result.body.toString('utf8'))).toEqual({ error: 'qr-unavailable' });
+    expect(result.body.toString('utf8')).not.toContain('retired-image-fixture');
+    expect(result.body.toString('utf8')).not.toContain(qr);
     expect(sendText).not.toHaveBeenCalled();
   });
 
@@ -364,16 +364,16 @@ describe('local WhatsApp gateway', () => {
       encoding.resolve(Buffer.from('obsolete-image-fixture'));
       const result = await response;
       expect(result.status).toBe(503);
-      expect(JSON.parse(result.body.toString())).toEqual({ error: 'qr-unavailable' });
-      expect(result.body.toString()).not.toContain('obsolete-image-fixture');
-      expect(result.body.toString()).not.toContain(qr);
+      expect(JSON.parse(result.body.toString('utf8'))).toEqual({ error: 'qr-unavailable' });
+      expect(result.body.toString('utf8')).not.toContain('obsolete-image-fixture');
+      expect(result.body.toString('utf8')).not.toContain(qr);
       expect(sendText).not.toHaveBeenCalled();
     }
   );
 
   it('keeps an unlinked default page free of pairing or sending side effects', async () => {
     state = 'unlinked';
-    expect((await call('/')).body.toString()).toContain('연결되지 않았습니다');
+    expect((await call('/')).body.toString('utf8')).toContain('연결되지 않았습니다');
     expect((await call('/qr')).status).toBe(503);
     expect(sendText).not.toHaveBeenCalled();
   });
@@ -440,7 +440,7 @@ describe('local WhatsApp gateway', () => {
       const headers = authorization ? { authorization } : {};
       const response = await call('/notifications', 'POST', headers, 'malformed');
       expect(response.status).toBe(401);
-      expect(response.body.toString()).not.toContain(TOKEN);
+      expect(response.body.toString('utf8')).not.toContain(TOKEN);
       expect(sendText).not.toHaveBeenCalled();
     }
   );
@@ -452,13 +452,13 @@ describe('local WhatsApp gateway', () => {
     };
     const response = await call('/notifications', 'POST', AUTHORIZATION, JSON.stringify(payload));
     expect(response.status).toBe(200);
-    expect(JSON.parse(response.body.toString())).toEqual({ messageId: MESSAGE_ID });
+    expect(JSON.parse(response.body.toString('utf8'))).toEqual({ messageId: MESSAGE_ID });
     expect(sendText).toHaveBeenCalledExactlyOnceWith(
       PAYLOAD.to,
       `*${payload.title}*\n기준: ${payload.asOf}\n\n${payload.summary}`
     );
-    expect(response.body.toString()).not.toContain(PAYLOAD.to);
-    expect(response.body.toString()).not.toContain(TOKEN);
+    expect(response.body.toString('utf8')).not.toContain(PAYLOAD.to);
+    expect(response.body.toString('utf8')).not.toContain(TOKEN);
   });
 
   it.each(['unlinked', 'linking', 'disconnected', 'logged-out'] as const)(
@@ -545,7 +545,7 @@ describe('local WhatsApp gateway', () => {
     sendText.mockRejectedValue(new Error(`${TOKEN} ${PAYLOAD.to} private provider failure`));
     const response = await call('/notifications', 'POST', AUTHORIZATION, JSON.stringify(PAYLOAD));
     expect(response.status).toBe(502);
-    expect(JSON.parse(response.body.toString())).toEqual({ error: 'send-failed' });
+    expect(JSON.parse(response.body.toString('utf8'))).toEqual({ error: 'send-failed' });
     expect(sendText).toHaveBeenCalledTimes(1);
   });
 
@@ -567,13 +567,13 @@ describe('local WhatsApp gateway', () => {
     sendText.mockResolvedValue({ status: 'accepted', messageId: `${TOKEN} ${PAYLOAD.to}` });
     const response = await call('/notifications', 'POST', AUTHORIZATION, JSON.stringify(PAYLOAD));
     expect(response.status).toBe(502);
-    expect(JSON.parse(response.body.toString())).toEqual({ error: 'send-failed' });
+    expect(JSON.parse(response.body.toString('utf8'))).toEqual({ error: 'send-failed' });
   });
 
   it('rejects query parameters, unsupported methods, and unknown routes without side effects', async () => {
     const query = await call(`/status?token=${TOKEN}`);
     expect(query.status).toBe(400);
-    expect(query.body.toString()).not.toContain(TOKEN);
+    expect(query.body.toString('utf8')).not.toContain(TOKEN);
     expect((await call('/notifications', 'OPTIONS')).status).toBe(405);
     expect((await call('/unknown')).status).toBe(404);
     expect(sendText).not.toHaveBeenCalled();
