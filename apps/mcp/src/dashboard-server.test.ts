@@ -25,7 +25,7 @@ function fixture(): StockDashboardData {
 async function withDashboard(
   generator: DashboardGenerator,
   check: (client: Client) => Promise<void>
-): Promise<void> {
+): Promise<{ browserLaunches: number }> {
   const opener = mock(async () => {
     throw new Error('Unexpected browser launch');
   });
@@ -41,8 +41,7 @@ async function withDashboard(
   try {
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
     await check(client);
-    // biome-ignore lint/suspicious/noMisplacedAssertion: shared helper awaited by every test; it asserts the browser was never launched
-    expect(opener).not.toHaveBeenCalled();
+    return { browserLaunches: opener.mock.calls.length };
   } finally {
     await client.close();
     await server.close();
@@ -51,7 +50,7 @@ async function withDashboard(
 
 describe('inline stock dashboard MCP transport', () => {
   test('advertises the app resource and a read-only dashboard tool', async () => {
-    await withDashboard(
+    const { browserLaunches } = await withDashboard(
       async () => fixture(),
       async (client) => {
         const { tools } = await client.listTools();
@@ -72,12 +71,13 @@ describe('inline stock dashboard MCP transport', () => {
         });
       }
     );
+    expect(browserLaunches).toBe(0);
   });
 
   test('returns chart and valuation unchanged with meaningful text for a client without UI', async () => {
     const data = fixture();
     const generator = mock(async () => data);
-    await withDashboard(generator, async (client) => {
+    const { browserLaunches } = await withDashboard(generator, async (client) => {
       const result = await client.callTool({
         name: 'show_stock_dashboard',
         arguments: { ticker: ' spcx ' },
@@ -89,6 +89,7 @@ describe('inline stock dashboard MCP transport', () => {
         content: [{ type: 'text', text: expect.stringContaining('# SPCX analyst report') }],
       });
     });
+    expect(browserLaunches).toBe(0);
   });
 
   test('keeps the report available when chart data is missing', async () => {
@@ -99,7 +100,7 @@ describe('inline stock dashboard MCP transport', () => {
       status: 'unavailable',
       reason: 'No completed candles',
     };
-    await withDashboard(
+    const { browserLaunches } = await withDashboard(
       async () => data,
       async (client) => {
         expect(
@@ -110,12 +111,13 @@ describe('inline stock dashboard MCP transport', () => {
         });
       }
     );
+    expect(browserLaunches).toBe(0);
   });
 
   test('returns chart data when the technical report is unavailable', async () => {
     const data = fixture();
     data.report = fixtureReport('SPCX', 'unavailable');
-    await withDashboard(
+    const { browserLaunches } = await withDashboard(
       async () => data,
       async (client) => {
         expect(
@@ -126,13 +128,14 @@ describe('inline stock dashboard MCP transport', () => {
         });
       }
     );
+    expect(browserLaunches).toBe(0);
   });
 
   test('marks unavailable report and chart as an error while retaining their data', async () => {
     const data = fixture();
     data.report = fixtureReport('SPCX', 'unavailable');
     data.chart = { ...data.chart, status: 'unavailable', candles: [], reason: 'Unavailable' };
-    await withDashboard(
+    const { browserLaunches } = await withDashboard(
       async () => data,
       async (client) => {
         expect(
@@ -143,10 +146,11 @@ describe('inline stock dashboard MCP transport', () => {
         });
       }
     );
+    expect(browserLaunches).toBe(0);
   });
 
   test('sanitizes provider failures', async () => {
-    await withDashboard(
+    const { browserLaunches } = await withDashboard(
       async () => {
         throw new Error('https://provider.invalid?key=fixture-secret');
       },
@@ -160,6 +164,7 @@ describe('inline stock dashboard MCP transport', () => {
         expect(JSON.stringify(result)).not.toContain('provider.invalid');
       }
     );
+    expect(browserLaunches).toBe(0);
   });
 
   test.each([
@@ -169,11 +174,12 @@ describe('inline stock dashboard MCP transport', () => {
     { ticker: 'SPCX', url: 'https://example.com' },
   ])('rejects invalid arguments before requesting data: %j', async (arguments_) => {
     const generator = mock(async () => fixture());
-    await withDashboard(generator, async (client) => {
+    const { browserLaunches } = await withDashboard(generator, async (client) => {
       expect(
         await client.callTool({ name: 'show_stock_dashboard', arguments: arguments_ })
       ).toMatchObject({ isError: true });
       expect(generator).not.toHaveBeenCalled();
     });
+    expect(browserLaunches).toBe(0);
   });
 });

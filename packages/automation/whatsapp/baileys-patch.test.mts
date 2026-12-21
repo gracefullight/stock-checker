@@ -120,12 +120,13 @@ function fakeTimers() {
     clearTimeout(timer: FakeTimer) {
       active.delete(timer);
     },
-    next() {
+    /** Fires the oldest pending SDK timer; returns false when none is pending. */
+    next(): boolean {
       const timer = active.values().next().value;
-      // biome-ignore lint/suspicious/noMisplacedAssertion: fixture timer helper, called from a test, that fails when no SDK timer is pending
-      assert.ok(timer, 'Expected a pending SDK timer');
+      if (!timer) return false;
       active.delete(timer);
       timer.callback();
+      return true;
     },
   };
 }
@@ -156,8 +157,8 @@ async function evaluateInstalledModule<Namespace>(
   }
   await module.link((specifier) => {
     const names = imports.get(specifier);
-    // biome-ignore lint/suspicious/noMisplacedAssertion: fixture module linker, run by a test, that fails on an unexpected SDK import
-    assert.ok(names, `Unexpected SDK import: ${specifier}`);
+    // Rejecting the link fails the awaiting test before any SDK source runs.
+    if (!names) throw new Error(`Unexpected SDK import: ${specifier}`);
     const exports = supplied[specifier] ?? {};
     return new SyntheticModule(
       names,
@@ -334,14 +335,10 @@ function refresh(child = 'companion_reg_refresh'): FixtureNode {
   };
 }
 
-function qrFields(qr: string) {
+/** Splits a linked-device QR link into its fields; any other link yields no fields. */
+function qrFields(qr: string): string[] {
   const prefix = 'https://wa.me/settings/linked_devices#';
-  // biome-ignore lint/suspicious/noMisplacedAssertion: fixture helper, called from a test, that checks the QR link shape before the test reads its fields
-  assert.ok(qr.startsWith(prefix));
-  const fields = qr.slice(prefix.length).split(',');
-  // biome-ignore lint/suspicious/noMisplacedAssertion: fixture helper, called from a test, that checks the QR link shape before the test reads its fields
-  assert.equal(fields.length, 5);
-  return fields;
+  return qr.startsWith(prefix) ? qr.slice(prefix.length).split(',') : [];
 }
 
 test('refresh rotates an unpaired ADV secret, re-renders the same ref and preserves its timer', async (t) => {
@@ -349,12 +346,14 @@ test('refresh rotates an unpaired ADV secret, re-renders the same ref and preser
     const setup = await pairingHarness(t);
     await setup.socket.ws.receive(pairingRefs());
     const original = qrFields(setup.updates[0]);
+    assert.equal(original.length, 5);
     const timer = [...setup.timers.active.keys()][0];
     const scheduled = setup.timers.scheduled;
     setup.timeline.length = 0;
     await setup.socket.ws.receive(refresh(child));
     assert.equal(setup.updates.length, 2);
     const next = qrFields(setup.updates[1]);
+    assert.equal(next.length, 5);
     assert.equal(next[0], original[0]);
     assert.equal(next[1], original[1]);
     assert.equal(next[2], original[2]);
@@ -377,13 +376,17 @@ test('future refs use the live secret and refresh bursts do not consume the boun
   for (let index = 0; index < 50; index++) await setup.socket.ws.receive(refresh());
   assert.equal(setup.timers.scheduled, 1);
   const currentSecret = setup.credentials.advSecretKey;
-  assert.notEqual(currentSecret, qrFields(setup.updates[0])[3]);
-  setup.timers.next();
-  assert.equal(qrFields(setup.updates.at(-1)!)[0], 'fixture-ref-2');
-  assert.equal(qrFields(setup.updates.at(-1)!)[3], currentSecret);
+  const first = qrFields(setup.updates[0]);
+  assert.equal(first.length, 5);
+  assert.notEqual(currentSecret, first[3]);
+  assert.equal(setup.timers.next(), true);
+  const rotated = qrFields(setup.updates.at(-1)!);
+  assert.equal(rotated.length, 5);
+  assert.equal(rotated[0], 'fixture-ref-2');
+  assert.equal(rotated[3], currentSecret);
   assert.equal([...setup.timers.active.keys()][0].delay, 20000);
   const count = setup.updates.length;
-  setup.timers.next();
+  assert.equal(setup.timers.next(), true);
   await setup.socket.ws.drain();
   assert.equal(setup.updates.length, count);
   assert.equal(setup.socket.ws.isClosed, true);
@@ -481,7 +484,9 @@ test('a refresh before initial refs updates credentials without emitting an inva
   assert.equal(setup.updates.length, 0);
   assert.equal(setup.timers.active.size, 0);
   await setup.socket.ws.receive(pairingRefs());
-  assert.equal(qrFields(setup.updates[0])[3], setup.credentials.advSecretKey);
+  const fields = qrFields(setup.updates[0]);
+  assert.equal(fields.length, 5);
+  assert.equal(fields[3], setup.credentials.advSecretKey);
 });
 
 async function acknowledgementHarness() {

@@ -25,44 +25,44 @@ const configuredServer = configuration.mcpServers.stock_checker;
 const configuredCommand = Bun.which(configuredServer.command);
 
 describe('MCP stdio', () => {
-  // biome-ignore-start lint/suspicious/noMisplacedAssertion: Biome does not recognise test.skipIf(...)(...) as a test call; these assertions run inside the test
-  test.skipIf(!configuredCommand)(
-    'initializes and discovers tools through the configured mise task without analysis or sending',
-    async () => {
-      const client = new Client({ name: 'configured-mise-stdio-test', version: '1.0.0' });
-      const transport = new StdioClientTransport({
-        command: configuredCommand ?? configuredServer.command,
-        args: configuredServer.args,
-        cwd: repositoryRoot,
-        stderr: 'pipe',
-        env: {
-          ...Object.fromEntries(
-            Object.entries(process.env).filter(
-              (entry): entry is [string, string] => entry[1] !== undefined
-            )
-          ),
-          MISE_TASK_RUN_AUTO_INSTALL: 'false',
-        },
-      });
-      // Discard provider/private configuration diagnostics instead of exposing them in test output.
-      transport.stderr?.on('data', () => {});
-      try {
-        await client.connect(transport);
-        expect(client.getServerVersion()?.name).toBe('stock-checker');
-        const { tools } = await client.listTools();
-        expect(tools).toHaveLength(12);
-        expect(tools.find((tool) => tool.name === 'screen_stocks')).toMatchObject({
-          inputSchema: { properties: { notifyWhatsApp: { type: 'boolean', default: false } } },
+  describe.skipIf(!configuredCommand)('configured mise task', () => {
+    test(
+      'initializes and discovers tools through the configured mise task without analysis or sending',
+      async () => {
+        const client = new Client({ name: 'configured-mise-stdio-test', version: '1.0.0' });
+        const transport = new StdioClientTransport({
+          command: configuredCommand ?? configuredServer.command,
+          args: configuredServer.args,
+          cwd: repositoryRoot,
+          stderr: 'pipe',
+          env: {
+            ...Object.fromEntries(
+              Object.entries(process.env).filter(
+                (entry): entry is [string, string] => entry[1] !== undefined
+              )
+            ),
+            MISE_TASK_RUN_AUTO_INSTALL: 'false',
+          },
         });
-      } catch {
-        throw new Error('Configured mise MCP stdio did not initialize and discover tools.');
-      } finally {
-        await client.close();
-      }
-    },
-    SPAWN_TEST_TIMEOUT_MS
-  );
-  // biome-ignore-end lint/suspicious/noMisplacedAssertion: Biome does not recognise test.skipIf(...)(...) as a test call; these assertions run inside the test
+        // Discard provider/private configuration diagnostics instead of exposing them in test output.
+        transport.stderr?.on('data', () => {});
+        try {
+          await client.connect(transport);
+          expect(client.getServerVersion()?.name).toBe('stock-checker');
+          const { tools } = await client.listTools();
+          expect(tools).toHaveLength(12);
+          expect(tools.find((tool) => tool.name === 'screen_stocks')).toMatchObject({
+            inputSchema: { properties: { notifyWhatsApp: { type: 'boolean', default: false } } },
+          });
+        } catch {
+          throw new Error('Configured mise MCP stdio did not initialize and discover tools.');
+        } finally {
+          await client.close();
+        }
+      },
+      SPAWN_TEST_TIMEOUT_MS
+    );
+  });
 
   test(
     'SDK client discovers and calls the tool while console logs stay on stderr',
@@ -185,7 +185,7 @@ describe('MCP stdio', () => {
       });
       const lines = createInterface({ input: child.stdout });
       const stdout: JSONRPCMessage[] = [];
-      const invalidLines: string[] = [];
+      const invalidLines: Array<{ line: string; error: string }> = [];
       let stderr = '';
       child.stderr.on('data', (data) => {
         stderr += String(data);
@@ -202,9 +202,11 @@ describe('MCP stdio', () => {
           ) {
             pending.get(message.id)?.(message);
           }
-          // biome-ignore lint/plugin/exception-handling: lines that are not JSON-RPC are collected and the test asserts below that there are none
-        } catch {
-          invalidLines.push(line);
+        } catch (error) {
+          invalidLines.push({
+            line,
+            error: error instanceof Error ? error.message : String(error),
+          });
         }
       });
       function request(id: number, method: string, params?: object): Promise<JSONRPCResponse> {

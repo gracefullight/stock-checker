@@ -878,24 +878,20 @@ describe('WhatsApp outbound session', () => {
     }
   );
 
-  it.skipIf(process.platform === 'win32')(
-    'rejects a FIFO lock owner without blocking startup',
-    async () => {
-      const lock = join(authDirectory, '.session-lock');
-      await mkdir(lock, { recursive: true, mode: 0o700 });
-      await new Promise<void>((resolveCommand, reject) => {
-        execFile('mkfifo', [join(lock, 'owner.json')], (error) => {
-          if (error) reject(error);
-          else resolveCommand();
-        });
+  it('rejects a FIFO lock owner without blocking startup', async (context) => {
+    context.skip(process.platform === 'win32', 'mkfifo is unavailable on Windows');
+    const lock = join(authDirectory, '.session-lock');
+    await mkdir(lock, { recursive: true, mode: 0o700 });
+    await new Promise<void>((resolveCommand, reject) => {
+      execFile('mkfifo', [join(lock, 'owner.json')], (error) => {
+        if (error) reject(error);
+        else resolveCommand();
       });
-      const { session, makeSocket } = harness();
-      // biome-ignore lint/suspicious/noMisplacedAssertion: Biome does not recognise it.skipIf(...)(...) as a test call; this runs inside the test
-      await expect(session.start()).rejects.toThrow('WhatsApp session could not be started');
-      // biome-ignore lint/suspicious/noMisplacedAssertion: Biome does not recognise it.skipIf(...)(...) as a test call; this runs inside the test
-      expect(makeSocket).not.toHaveBeenCalled();
-    }
-  );
+    });
+    const { session, makeSocket } = harness();
+    await expect(session.start()).rejects.toThrow('WhatsApp session could not be started');
+    expect(makeSocket).not.toHaveBeenCalled();
+  });
 
   it.each(['null', 'false', '{broken-json', '{"registered":"yes","token":"private-fixture"}'])(
     'does not silently replace corrupt credentials or reveal their content: %s',

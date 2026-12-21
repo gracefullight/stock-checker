@@ -17,6 +17,8 @@ import {
 const roots: string[] = [];
 const children = new Set<ChildProcessWithoutNullStreams>();
 const STORE_URL = new URL('./market-screen-store.ts', import.meta.url).href;
+// Bounds a hung lease child: the test fails on timeout and afterEach kills the child.
+const CHILD_LEASE_TEST_TIMEOUT_MS = 5_000;
 
 async function temporaryRoot(): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'stock-checker-store-test-'));
@@ -49,15 +51,12 @@ async function childLease(root: string) {
     (resolve, reject) => {
       let output = '';
       let errors = '';
-      // biome-ignore lint/plugin/sleepy-test: watchdog that rejects a hung child; cleared as soon as the child answers
-      const timer = setTimeout(() => reject(new Error('Child lease test timed out.')), 5000);
       child.stderr.on('data', (chunk) => {
         errors += String(chunk);
       });
       child.stdout.on('data', (chunk) => {
         output += String(chunk);
         if (!output.includes('\n')) return;
-        clearTimeout(timer);
         try {
           resolve(JSON.parse(output.slice(0, output.indexOf('\n'))));
         } catch {
@@ -65,11 +64,9 @@ async function childLease(root: string) {
         }
       });
       child.once('error', (error) => {
-        clearTimeout(timer);
         reject(error);
       });
       child.once('exit', () => {
-        clearTimeout(timer);
         if (!output.includes('\n')) reject(new Error(`Child lease test failed: ${errors}`));
       });
     }
@@ -169,7 +166,9 @@ describe('market-screen durable store', () => {
     expect(await readMarketScreenLease(root)).toBeNull();
   });
 
-  test('a second MCP process cannot reclaim an owner while its process is alive', async () => {
+  test('a second MCP process cannot reclaim an owner while its process is alive', {
+    timeout: CHILD_LEASE_TEST_TIMEOUT_MS,
+  }, async () => {
     const root = await temporaryRoot();
     const first = await childLease(root);
     expect(first.acquired).toBe(true);
@@ -191,7 +190,9 @@ describe('market-screen durable store', () => {
     expect(await readMarketScreenLease(root)).toBeNull();
   });
 
-  test('concurrent dead-owner recovery preserves the new live lease and stale tombstone', async () => {
+  test('concurrent dead-owner recovery preserves the new live lease and stale tombstone', {
+    timeout: CHILD_LEASE_TEST_TIMEOUT_MS,
+  }, async () => {
     const root = await temporaryRoot();
     const dead = await childLease(root);
     const completion = exited(dead.child);
