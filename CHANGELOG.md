@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.6](https://github.com/gracefullight/stock-checker/compare/v0.12.5...v0.12.6) (2026-12-21)
+
+
+### Tests
+
+* remove test-rule suppressions by restructuring fakes and helpers ([#72](https://github.com/gracefullight/stock-checker/issues/72)) ([8654d74](https://github.com/gracefullight/stock-checker/commit/8654d740ebdd8230201bf7101cc8f73b8eaba2b0))
+
 ## [0.12.5](https://github.com/gracefullight/stock-checker/compare/v0.12.4...v0.12.5) (2026-12-21)
 
 
