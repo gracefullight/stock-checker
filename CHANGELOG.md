@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.5](https://github.com/gracefullight/stock-checker/compare/v0.12.4...v0.12.5) (2026-12-21)
+
+
+### Maintenance
+
+* adopt biome-plugin 0.2.11 test rules ([#70](https://github.com/gracefullight/stock-checker/issues/70)) ([3fec356](https://github.com/gracefullight/stock-checker/commit/3fec356ee7adfa4dfdf1567cca2299318d808326))
+
 ## [0.12.4](https://github.com/gracefullight/stock-checker/compare/v0.12.3...v0.12.4) (2026-12-18)
 
 
