@@ -16,13 +16,13 @@ describe('ticker dashboard', () => {
     ['005930.KS', '005930.KS'],
     ['CL=F', 'CL%3DF'],
   ])('builds an encoded detail URL for %s', (ticker, path) => {
-    expect(buildDashboardUrl(ticker, 'http://localhost:5100').toString()).toBe(
+    expect(buildDashboardUrl(ticker, 'http://localhost:5100').href).toBe(
       `http://localhost:5100/${path}`
     );
   });
 
   test('preserves a configured path prefix and removes trailing slashes', () => {
-    expect(buildDashboardUrl('OII', 'https://stocks.example/finance///').toString()).toBe(
+    expect(buildDashboardUrl('OII', 'https://stocks.example/finance///').href).toBe(
       'https://stocks.example/finance/OII'
     );
   });
@@ -31,9 +31,9 @@ describe('ticker dashboard', () => {
     const original = process.env.STOCK_CHECKER_DASHBOARD_URL;
     try {
       process.env.STOCK_CHECKER_DASHBOARD_URL = 'https://stocks.example/app';
-      expect(buildDashboardUrl('OII').toString()).toBe('https://stocks.example/app/OII');
+      expect(buildDashboardUrl('OII').href).toBe('https://stocks.example/app/OII');
       delete process.env.STOCK_CHECKER_DASHBOARD_URL;
-      expect(buildDashboardUrl('OII').toString()).toBe('http://localhost:5100/OII');
+      expect(buildDashboardUrl('OII').href).toBe('http://localhost:5100/OII');
     } finally {
       if (original === undefined) delete process.env.STOCK_CHECKER_DASHBOARD_URL;
       else process.env.STOCK_CHECKER_DASHBOARD_URL = original;
@@ -49,7 +49,9 @@ describe('ticker dashboard', () => {
     'A'.repeat(33),
     'https://example.com',
   ])('rejects a ticker that could alter the URL or command: %s', (ticker) => {
-    expect(() => buildDashboardUrl(ticker, 'http://localhost:5100')).toThrow();
+    expect(() => buildDashboardUrl(ticker, 'http://localhost:5100')).toThrow(
+      'Invalid dashboard ticker.'
+    );
   });
 
   test.each([
@@ -157,7 +159,9 @@ describe('ticker dashboard', () => {
   });
 
   test('rejects unsupported platforms without falling back to a shell', () => {
-    expect(() => browserCommand('http://localhost:5100/OII', 'freebsd')).toThrow();
+    expect(() => browserCommand('http://localhost:5100/OII', 'freebsd')).toThrow(
+      'No browser launcher is available on this platform.'
+    );
   });
 
   test('checks a TCP listener and detects when it is closed', async () => {

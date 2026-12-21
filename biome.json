@@ -1,5 +1,6 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "extends": ["@gracefullight/biome-plugin/test-rules"],
   "vcs": {
     "enabled": true,
     "clientKind": "git",

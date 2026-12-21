@@ -575,14 +575,13 @@ describe('WhatsApp outbound session', () => {
     await session.start();
     vi.useFakeTimers();
     sockets[0].events.emit('connection.update', { qr: 'fixture-private-pairing-qr' });
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 2; round++) {
       closeWith(sockets[round].events, DisconnectReason.timedOut);
-      if (round < 2) {
-        expect(session.state).toBe('disconnected');
-        await vi.advanceTimersByTimeAsync(10 * 2 ** round);
-        expect(session.state).toBe('linking');
-      }
+      expect(session.state).toBe('disconnected');
+      await vi.advanceTimersByTimeAsync(10 * 2 ** round);
+      expect(session.state).toBe('linking');
     }
+    closeWith(sockets[2].events, DisconnectReason.timedOut);
     expect(session.state).toBe('pairing-expired');
     expect(onQr).toHaveBeenLastCalledWith(null);
     expect(vi.getTimerCount()).toBe(0);
@@ -891,7 +890,9 @@ describe('WhatsApp outbound session', () => {
         });
       });
       const { session, makeSocket } = harness();
+      // biome-ignore lint/suspicious/noMisplacedAssertion: Biome does not recognise it.skipIf(...)(...) as a test call; this runs inside the test
       await expect(session.start()).rejects.toThrow('WhatsApp session could not be started');
+      // biome-ignore lint/suspicious/noMisplacedAssertion: Biome does not recognise it.skipIf(...)(...) as a test call; this runs inside the test
       expect(makeSocket).not.toHaveBeenCalled();
     }
   );

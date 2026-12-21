@@ -46,6 +46,8 @@ function decodeXml(text: string): string {
 
 // Standalone fixture parser for plutil's mocked JSON conversion. The real
 // installer always delegates validity checks and conversion to macOS plutil.
+// biome-ignore-start lint/suspicious/noMisplacedAssertion: fixture parser, called from a test, that asserts the plist shape the installer wrote
+// biome-ignore-start lint/suspicious/noConditionalExpect: the parser asserts each token while it walks the plist
 function parseFixturePlist(xml: string): ServiceConfiguration {
   const tokens = xml
     .match(
@@ -82,6 +84,8 @@ function parseFixturePlist(xml: string): ServiceConfiguration {
   }
   return value() as ServiceConfiguration;
 }
+// biome-ignore-end lint/suspicious/noConditionalExpect: the parser asserts each token while it walks the plist
+// biome-ignore-end lint/suspicious/noMisplacedAssertion: fixture parser, called from a test, that asserts the plist shape the installer wrote
 
 async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
   const temporary = await fs.realpath(
@@ -123,6 +127,8 @@ async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
     'export {};\n'
   );
 
+  // biome-ignore-start lint/suspicious/noMisplacedAssertion: fake launchctl, awaited by the test, that asserts the exact commands the installer runs
+  // biome-ignore-start lint/suspicious/noConditionalExpect: each launchctl subcommand has its own argument contract
   const run: ServiceRunner = async (program, arguments_, options) => {
     calls.push({ program, arguments_: [...arguments_], options });
     const failure = state.failures.get(arguments_[0]);
@@ -174,6 +180,8 @@ async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
     }
     return { stdout: '', stderr: '' };
   };
+  // biome-ignore-end lint/suspicious/noConditionalExpect: each launchctl subcommand has its own argument contract
+  // biome-ignore-end lint/suspicious/noMisplacedAssertion: fake launchctl, awaited by the test, that asserts the exact commands the installer runs
   const options = {
     platform: 'darwin',
     uid,
@@ -416,7 +424,8 @@ test('install validates before bootstrap and writes private login/crash-restart 
   assert.equal(configuration.AbandonProcessGroup, false);
   const lintIndex = setup.calls.findIndex(({ arguments_ }) => arguments_[0] === '-lint');
   const bootstrapIndex = setup.calls.findIndex(({ arguments_ }) => arguments_[0] === 'bootstrap');
-  assert.ok(lintIndex >= 0 && lintIndex < bootstrapIndex);
+  assert.ok(lintIndex >= 0);
+  assert.ok(lintIndex < bootstrapIndex);
   assert.equal((await fs.stat(setup.plistPath)).mode & 0o777, 0o600);
   assert.equal((await fs.stat(path.join(setup.projectRoot, 'data/services'))).mode & 0o777, 0o700);
   assert.equal((await fs.stat(configuration.StandardOutPath)).mode & 0o777, 0o600);

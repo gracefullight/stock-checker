@@ -102,7 +102,7 @@ describe('Finviz public Tickers collection', () => {
         collectionReason: null,
       },
     });
-    expect(fixture.readPage.mock.calls).toHaveLength(2);
+    expect(fixture.readPage).toHaveBeenCalledTimes(2);
     expect(fixture.wait).toHaveBeenCalledExactlyOnceWith(2000);
     expect(result.provenance).not.toHaveProperty('overallTotal');
   });
@@ -173,7 +173,9 @@ describe('Finviz public Tickers collection', () => {
     { url: PLAN.url, filters: ['ind_stocksonly', '<script>'] },
   ])('rejects unsafe or ambiguous plan metadata before browser requests: %j', async (plan) => {
     const fixture = reader([]);
-    await expect(collectFinvizCandidates({ plan }, fixture.dependencies)).rejects.toThrow();
+    await expect(collectFinvizCandidates({ plan }, fixture.dependencies)).rejects.toThrow(
+      /unsupported-page|exact ordered filters/
+    );
     expect(fixture.readPage).not.toHaveBeenCalled();
   });
 

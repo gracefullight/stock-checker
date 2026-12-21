@@ -296,7 +296,7 @@ describe('sendWhatsAppNotification through WhatsApp Web', () => {
     const payload = sentPayload(fetch);
     expect(payload.title.length).toBeLessThanOrEqual(80);
     expect(payload.asOf.length).toBeLessThanOrEqual(60);
-    expect(payload.summary.length).toBe(3_000);
+    expect(payload.summary).toHaveLength(3_000);
     expect(payload.title).toBe(payload.title.toWellFormed());
     expect(payload.summary).toBe(payload.summary.toWellFormed());
   });

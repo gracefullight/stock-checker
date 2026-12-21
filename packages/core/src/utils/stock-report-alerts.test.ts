@@ -919,7 +919,7 @@ describe('bounded stock report enrichment', () => {
     let maximum = 0;
     const generateReport = vi.fn<StockReportAlertGenerator>(async (ticker) => {
       maximum = Math.max(maximum, ++active);
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => setTimeout(resolve, 0));
       active--;
       return detail(ticker);
     });

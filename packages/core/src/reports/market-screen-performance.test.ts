@@ -36,7 +36,6 @@ const SIGNAL = '2026-09-25';
 const PUBLICATION = '2026-09-26T12:00:00.000Z';
 const SESSIONS = ['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02'];
 const DONE = '2026-10-05T12:00:00.000Z';
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 3));
 function candles(exit = 102, entry = 100): MarketScreenPerformanceCandle[] {
   return SESSIONS.map((date, index) => ({
     date: new Date(`${date}T00:00:00.000Z`),
@@ -48,11 +47,12 @@ function candles(exit = 102, entry = 100): MarketScreenPerformanceCandle[] {
   }));
 }
 async function waitUntil(check: () => Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 1000; i++) {
-    if (await check()) return;
-    await pause();
-  }
-  throw new Error('Background fixture did not settle');
+  await vi.waitFor(
+    async () => {
+      if (!(await check())) throw new Error('Background fixture did not settle');
+    },
+    { timeout: 3000, interval: 3 }
+  );
 }
 
 describe('frozen forward paper recommendation registration', () => {
@@ -483,7 +483,7 @@ describe('durable recommendation paper performance', () => {
   it('releases an acquired lease if the initial refresh checkpoint cannot be saved', async () => {
     await seed(0);
     await mkdir(path.join(root, id, 'performance/refresh.json'), { recursive: true });
-    await expect(refreshMarketScreenPerformance(id, {}, deps())).rejects.toThrow();
+    await expect(refreshMarketScreenPerformance(id, {}, deps())).rejects.toThrow(/EISDIR/);
     expect(await readMarketScreenLease(root)).toBeNull();
     expect(provider).not.toHaveBeenCalled();
   });

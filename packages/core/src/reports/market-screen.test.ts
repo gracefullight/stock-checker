@@ -202,6 +202,18 @@ describe('durable Finviz candidate jobs', () => {
       .mockResolvedValue({ status: 'disabled', reason: 'not-configured' });
   });
 
+  afterEach(async () => {
+    storeHooks.beforeRead = undefined;
+    storeHooks.beforeWrite = undefined;
+    for (const id of ids) {
+      // Failed setup fixtures may have intentionally corrupt controls.
+      await pauseMarketScreenJob(id, deps()).catch(() => undefined);
+    }
+    for (const release of releases) release();
+    await waitUntil(async () => (await readMarketScreenLease(root)) === null);
+    await rm(root, { recursive: true, force: true });
+  });
+
   it('preserves the created configuration when a saved job is started after settings change', async () => {
     const first = structuredClone(DEFAULT_QUALITY_PIPELINE_CONFIG);
     first.thresholds.buy = 215;
@@ -263,21 +275,6 @@ describe('durable Finviz candidate jobs', () => {
     });
     expect(rows[1].forwardPerformance).toBeUndefined();
     expect(rows[2].forwardPerformance).toBeUndefined();
-  });
-
-  afterEach(async () => {
-    storeHooks.beforeRead = undefined;
-    storeHooks.beforeWrite = undefined;
-    for (const id of ids) {
-      try {
-        await pauseMarketScreenJob(id, deps());
-      } catch {
-        /* Failed setup fixtures may have intentionally corrupt controls. */
-      }
-    }
-    for (const release of releases) release();
-    await waitUntil(async () => (await readMarketScreenLease(root)) === null);
-    await rm(root, { recursive: true, force: true });
   });
 
   it('saves a paused frozen candidate manifest with no analysis or huge response payload', async () => {
@@ -825,7 +822,7 @@ describe('durable Finviz candidate jobs', () => {
     await rm(control);
     await mkdir(control);
 
-    await expect(runMarketScreenJob(created.job.id, deps())).rejects.toThrow();
+    await expect(runMarketScreenJob(created.job.id, deps())).rejects.toThrow(/EISDIR/);
     expect(await readMarketScreenLease(root)).toBeNull();
     expect(analyze).not.toHaveBeenCalled();
   });
@@ -1260,20 +1257,20 @@ describe('durable Finviz candidate jobs', () => {
         expect(message.summary.length).toBeLessThanOrEqual(configured ? 3_000 : 700);
         expect(generateReport).not.toHaveBeenCalled();
         expect(builder).toHaveBeenCalledTimes(configured ? 1 : 0);
-        if (configured) {
-          expect(builder.mock.calls[0][0].screening?.unavailable).toEqual(
-            expect.arrayContaining([
-              expect.objectContaining({
-                ticker: 'PRICE',
-                diagnostics: { code: 'invalid-price-or-atr', rows: 500 },
-              }),
-              expect.objectContaining({
-                ticker: 'RISK1',
-                diagnostics: { code: 'risk-levels-infeasible', rows: 500, close: 0.1, atr: 0.2 },
-              }),
-            ])
-          );
-        }
+        expect(builder.mock.calls[0]?.[0].screening?.unavailable).toEqual(
+          configured
+            ? expect.arrayContaining([
+                expect.objectContaining({
+                  ticker: 'PRICE',
+                  diagnostics: { code: 'invalid-price-or-atr', rows: 500 },
+                }),
+                expect.objectContaining({
+                  ticker: 'RISK1',
+                  diagnostics: { code: 'risk-levels-infeasible', rows: 500, close: 0.1, atr: 0.2 },
+                }),
+              ])
+            : undefined
+        );
       }
     );
 

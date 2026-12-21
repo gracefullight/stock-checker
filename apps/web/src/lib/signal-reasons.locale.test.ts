@@ -49,10 +49,10 @@ describe('translateGateReason', () => {
         '완료된 종가 기준 BUY 충족 · 실제 진입은 다음 세션 시가에 조건부',
       ],
     ];
-    for (const [english, code, korean] of cases) {
-      expect(reasonCodeOf(english)).toBe(code);
-      expect(translateGateReason(english)).toBe(korean);
-    }
+    expect(cases.map(([english]) => reasonCodeOf(english))).toEqual(cases.map(([, code]) => code));
+    expect(cases.map(([english]) => translateGateReason(english))).toEqual(
+      cases.map(([, , korean]) => korean)
+    );
   });
 
   it('passes unknown sentences through unchanged', () => {

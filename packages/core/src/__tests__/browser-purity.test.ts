@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -25,12 +25,7 @@ function resolveImport(spec: string, fromFile: string): string | null {
   else if (spec.startsWith('.')) rel = path.resolve(path.dirname(fromFile), spec);
   else return null; // bare package import — checked against BANNED directly
   for (const candidate of [`${rel}.ts`, path.join(rel, 'index.ts')]) {
-    try {
-      readFileSync(candidate);
-      return candidate;
-    } catch {
-      /* try next */
-    }
+    if (statSync(candidate, { throwIfNoEntry: false })?.isFile()) return candidate;
   }
   return null;
 }
@@ -53,9 +48,8 @@ function collectGraph(entry: string, seen = new Set<string>()): Set<string> {
   }
   for (const spec of specs) {
     for (const banned of BANNED) {
-      expect(spec.includes(banned.replaceAll("'", '')), `${entry} imports banned "${spec}"`).toBe(
-        false
-      );
+      // biome-ignore lint/suspicious/noMisplacedAssertion: the import-graph walker is called from the test below and reports each banned import it meets
+      expect(spec, `${entry} imports banned "${spec}"`).not.toContain(banned.replaceAll("'", ''));
     }
     const resolved = resolveImport(spec, entry);
     if (resolved) collectGraph(resolved, seen);
@@ -72,7 +66,7 @@ describe('browser entry purity', () => {
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/[^\n]*/g, '');
       for (const banned of ["'pino'", "'yahoo-finance2'", "'axios'", "'node:fs'"]) {
-        expect(code.includes(banned), `${file} references banned ${banned}`).toBe(false);
+        expect(code, `${file} references banned ${banned}`).not.toContain(banned);
       }
     }
   });

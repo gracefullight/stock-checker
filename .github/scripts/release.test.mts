@@ -238,10 +238,12 @@ function apiFixture({
         },
         getContent: async ({ path, ref }) => {
           const files = ref === BASE_SHA ? state.baseFiles : state.headFiles;
+          // biome-ignore lint/suspicious/noMisplacedAssertion: guard inside the fake GitHub client, awaited by the test, that rejects unexpected content refs and paths
           assert.ok(
             ref === BASE_SHA || ref === state.pr.head.sha,
             `Unexpected content ref: ${ref}`
           );
+          // biome-ignore lint/suspicious/noMisplacedAssertion: guard inside the fake GitHub client, awaited by the test, that rejects unexpected content refs and paths
           assert.ok(Object.hasOwn(files, path), `Unknown content path: ${path}`);
           return {
             data: {

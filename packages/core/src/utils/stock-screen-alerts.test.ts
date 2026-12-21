@@ -277,13 +277,15 @@ describe('buildStockScreenWhatsAppNotification', () => {
           ? 'BUY 0개 · 평가 완료 2/2'
           : 'BUY 확인 불가 · 평가 0/2 · 미산정 2종목'
       );
-      if (status === 'available') {
-        expect(summary).toBe('BUY 조건 충족 0개 (분석 2개 기준).');
-      } else {
-        expect(summary).toContain('BUY');
-        expect(summary).toContain('확인할 수 없습니다');
-        expect(summary).toContain('가격 이력');
-        expect(summary).not.toMatch(/조건 충족 0개|일치 종목 없음|private/);
+      expect(summary).toEqual(
+        status === 'available'
+          ? 'BUY 조건 충족 0개 (분석 2개 기준).'
+          : expect.not.stringMatching(/조건 충족 0개|일치 종목 없음|private/)
+      );
+      for (const fragment of status === 'available'
+        ? []
+        : ['BUY', '확인할 수 없습니다', '가격 이력']) {
+        expect(summary).toContain(fragment);
       }
       expect(summary).not.toMatch(/win rate|%/i);
     }

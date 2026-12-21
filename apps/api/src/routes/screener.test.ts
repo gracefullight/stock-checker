@@ -257,7 +257,7 @@ describe('screenerRoutes', () => {
       mockedAnalyzeTicker.mockImplementation(async (ticker: string) => {
         inFlight++;
         peak = Math.max(peak, inFlight);
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => setTimeout(resolve, 0));
         inFlight--;
         return { ...mockTickerResult, ticker } as never;
       });

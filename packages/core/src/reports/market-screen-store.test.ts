@@ -49,6 +49,7 @@ async function childLease(root: string) {
     (resolve, reject) => {
       let output = '';
       let errors = '';
+      // biome-ignore lint/plugin/sleepy-test: watchdog that rejects a hung child; cleared as soon as the child answers
       const timer = setTimeout(() => reject(new Error('Child lease test timed out.')), 5000);
       child.stderr.on('data', (chunk) => {
         errors += String(chunk);

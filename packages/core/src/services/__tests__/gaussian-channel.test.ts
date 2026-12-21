@@ -92,9 +92,10 @@ describe('gaussianChannel', () => {
   it('isGreen is consistent with direction', () => {
     const prices = risingPrices(200);
     const result = gaussianChannel(prices, { period: 20, poles: 4, mult: 1.4 });
-    for (const point of result.series) {
-      expect(point.isGreen).toBe(point.direction === 'up');
-    }
+    expect(result.series).toHaveLength(prices.length);
+    expect(result.series.map((point) => point.isGreen)).toEqual(
+      result.series.map((point) => point.direction === 'up')
+    );
   });
 });
 
@@ -113,8 +114,8 @@ describe('gaussianFilter cascade', () => {
       stage = next;
     }
     const result = gaussianChannel(prices, { period, poles, mult: 1.4 });
-    for (const [i, point] of result.series.entries()) {
-      expect(point.mid).toBeCloseTo(stage[i], 9);
-    }
+    expect(result.series.map((point) => point.mid)).toEqual(
+      stage.map((expected) => expect.closeTo(expected, 9))
+    );
   });
 });
