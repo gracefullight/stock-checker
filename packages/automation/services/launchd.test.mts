@@ -46,8 +46,6 @@ function decodeXml(text: string): string {
 
 // Standalone fixture parser for plutil's mocked JSON conversion. The real
 // installer always delegates validity checks and conversion to macOS plutil.
-// biome-ignore-start lint/suspicious/noMisplacedAssertion: fixture parser, called from a test, that asserts the plist shape the installer wrote
-// biome-ignore-start lint/suspicious/noConditionalExpect: the parser asserts each token while it walks the plist
 function parseFixturePlist(xml: string): ServiceConfiguration {
   const tokens = xml
     .match(
@@ -56,16 +54,23 @@ function parseFixturePlist(xml: string): ServiceConfiguration {
     .map((token) => token.trim())
     .filter(Boolean);
   let index = tokens.indexOf('<dict>');
-  function value(): FixtureValue {
+  // Malformed fixture XML is a parse error, like plutil's own conversion failure.
+  function take(expected?: string): string {
     const token = tokens[index++];
+    if (expected !== undefined && token !== expected)
+      throw new Error(`Malformed fixture plist: expected ${expected}, found ${token}`);
+    return token;
+  }
+  function value(): FixtureValue {
+    const token = take();
     if (token === '<true/>') return true;
     if (token === '<false/>') return false;
     if (token === '<dict>') {
       const result: Record<string, FixtureValue> = {};
       while (tokens[index] !== '</dict>') {
-        assert.equal(tokens[index++], '<key>');
-        const key = decodeXml(tokens[index++]);
-        assert.equal(tokens[index++], '</key>');
+        take('<key>');
+        const key = decodeXml(take());
+        take('</key>');
         result[key] = value();
       }
       index++;
@@ -77,15 +82,20 @@ function parseFixturePlist(xml: string): ServiceConfiguration {
       index++;
       return result;
     }
-    assert.ok(token === '<string>' || token === '<integer>');
-    const content = tokens[index++];
-    assert.equal(tokens[index++], token === '<string>' ? '</string>' : '</integer>');
-    return token === '<string>' ? decodeXml(content) : Number(content);
+    if (token === '<string>') {
+      const content = take();
+      take('</string>');
+      return decodeXml(content);
+    }
+    if (token === '<integer>') {
+      const content = take();
+      take('</integer>');
+      return Number(content);
+    }
+    throw new Error(`Malformed fixture plist: unexpected ${token}`);
   }
   return value() as ServiceConfiguration;
 }
-// biome-ignore-end lint/suspicious/noConditionalExpect: the parser asserts each token while it walks the plist
-// biome-ignore-end lint/suspicious/noMisplacedAssertion: fixture parser, called from a test, that asserts the plist shape the installer wrote
 
 async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
   const temporary = await fs.realpath(
@@ -127,8 +137,62 @@ async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
     'export {};\n'
   );
 
-  // biome-ignore-start lint/suspicious/noMisplacedAssertion: fake launchctl, awaited by the test, that asserts the exact commands the installer runs
-  // biome-ignore-start lint/suspicious/noConditionalExpect: each launchctl subcommand has its own argument contract
+  const succeeded = { stdout: '', stderr: '' };
+  // Fake launchctl: only the exact argument vectors of each subcommand contract
+  // are answered. Any other program or argument vector is rejected below.
+  const launchctl = new Map<string, () => { stdout: string; stderr: string }>([
+    [
+      `print ${target}`,
+      () => {
+        if (!state.loaded)
+          throw Object.assign(new Error('missing'), {
+            code: 113,
+            stderr: 'Could not find service.\n',
+          });
+        return {
+          stdout: `${target} = {\n\tpath = ${state.origin}\n\tstate = running\n\tpid = ${state.pid}\n\tlast exit code = ${state.exitCode}\n\tenvironment = { FIXTURE_SECRET = never-expose-this }\n}\n`,
+          stderr: '',
+        };
+      },
+    ],
+    [
+      `bootstrap gui/${uid} ${plistPath}`,
+      () => {
+        state.loaded = true;
+        state.origin = plistPath;
+        return succeeded;
+      },
+    ],
+    [
+      `kickstart -k ${target}`,
+      () => {
+        state.pid++;
+        return succeeded;
+      },
+    ],
+    [`kickstart ${target}`, () => succeeded],
+    [
+      `enable ${target}`,
+      () => {
+        state.disabled = false;
+        return succeeded;
+      },
+    ],
+    [
+      `disable ${target}`,
+      () => {
+        state.disabled = true;
+        return succeeded;
+      },
+    ],
+    [
+      `bootout ${target}`,
+      () => {
+        state.loaded = false;
+        return succeeded;
+      },
+    ],
+  ]);
   const run: ServiceRunner = async (program, arguments_, options) => {
     calls.push({ program, arguments_: [...arguments_], options });
     const failure = state.failures.get(arguments_[0]);
@@ -143,45 +207,10 @@ async function fixture(t: TestContext, overrides: ServiceManagerOptions = {}) {
         stderr: '',
       };
     }
-    assert.equal(program, '/bin/launchctl');
-    const [command, argument] = arguments_;
-    if (command === 'print') {
-      assert.equal(argument, target);
-      if (!state.loaded)
-        throw Object.assign(new Error('missing'), {
-          code: 113,
-          stderr: 'Could not find service.\n',
-        });
-      return {
-        stdout: `${target} = {\n\tpath = ${state.origin}\n\tstate = running\n\tpid = ${state.pid}\n\tlast exit code = ${state.exitCode}\n\tenvironment = { FIXTURE_SECRET = never-expose-this }\n}\n`,
-        stderr: '',
-      };
-    }
-    if (command === 'bootstrap') {
-      assert.equal(argument, `gui/${uid}`);
-      assert.equal(arguments_[2], plistPath);
-      state.loaded = true;
-      state.origin = plistPath;
-    } else if (command === 'kickstart') {
-      if (argument === '-k') {
-        assert.equal(arguments_[2], target);
-        assert.equal(arguments_.length, 3);
-        state.pid++;
-      } else {
-        assert.equal(argument, target);
-        assert.equal(arguments_.length, 2);
-      }
-    } else {
-      assert.equal(argument, target);
-      if (command === 'enable') state.disabled = false;
-      else if (command === 'disable') state.disabled = true;
-      else if (command === 'bootout') state.loaded = false;
-      else assert.fail(`Unexpected launchctl subcommand: ${command}`);
-    }
-    return { stdout: '', stderr: '' };
+    const respond = program === '/bin/launchctl' ? launchctl.get(arguments_.join(' ')) : undefined;
+    if (!respond) throw new Error(`Unexpected command: ${program} ${arguments_.join(' ')}`);
+    return respond();
   };
-  // biome-ignore-end lint/suspicious/noConditionalExpect: each launchctl subcommand has its own argument contract
-  // biome-ignore-end lint/suspicious/noMisplacedAssertion: fake launchctl, awaited by the test, that asserts the exact commands the installer runs
   const options = {
     platform: 'darwin',
     uid,

@@ -30,8 +30,18 @@ function resolveImport(spec: string, fromFile: string): string | null {
   return null;
 }
 
-function collectGraph(entry: string, seen = new Set<string>()): Set<string> {
-  if (seen.has(entry)) return seen;
+interface BannedImport {
+  entry: string;
+  spec: string;
+}
+
+function collectGraph(
+  entry: string,
+  seen = new Set<string>(),
+  bannedImports: BannedImport[] = []
+): { files: Set<string>; bannedImports: BannedImport[] } {
+  const graph = { files: seen, bannedImports };
+  if (seen.has(entry)) return graph;
   seen.add(entry);
   const text = readFileSync(entry, 'utf-8');
   // Statement-wise scan (imports span multiple lines). Runtime imports only:
@@ -47,21 +57,21 @@ function collectGraph(entry: string, seen = new Set<string>()): Set<string> {
     if (m) specs.push(m[1]);
   }
   for (const spec of specs) {
-    for (const banned of BANNED) {
-      // biome-ignore lint/suspicious/noMisplacedAssertion: the import-graph walker is called from the test below and reports each banned import it meets
-      expect(spec, `${entry} imports banned "${spec}"`).not.toContain(banned.replaceAll("'", ''));
+    if (BANNED.some((banned) => spec.includes(banned.replaceAll("'", '')))) {
+      bannedImports.push({ entry: path.relative(SRC, entry), spec });
     }
     const resolved = resolveImport(spec, entry);
-    if (resolved) collectGraph(resolved, seen);
+    if (resolved) collectGraph(resolved, seen, bannedImports);
   }
-  return seen;
+  return graph;
 }
 
 describe('browser entry purity', () => {
   it('has no I/O modules in the static import graph of src/browser.ts', () => {
-    const graph = collectGraph(path.join(SRC, 'browser.ts'));
-    expect(graph.size).toBeGreaterThan(5);
-    for (const file of graph) {
+    const { files, bannedImports } = collectGraph(path.join(SRC, 'browser.ts'));
+    expect(bannedImports).toEqual([]);
+    expect(files.size).toBeGreaterThan(5);
+    for (const file of files) {
       const code = readFileSync(file, 'utf-8')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/[^\n]*/g, '');
